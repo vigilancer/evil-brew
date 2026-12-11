@@ -331,7 +331,8 @@ module Homebrew
 
         stable = formula.stable
         stable_version = (outdated ? formula.pkg_version : stable.version).to_s if stable
-        bottled = stable.present? && stable.bottled? && formula.pour_bottle?
+        bottled = stable.present? && stable.bottled? && formula.pour_bottle? &&
+          !Homebrew::EnvConfig.build_from_sources_you_philistine?
         missing_libraries, missing_library_deps = if installed
           formula.missing_library_linkage
         else

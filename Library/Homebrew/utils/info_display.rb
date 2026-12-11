@@ -292,6 +292,8 @@ module Utils
     def self.formula_installs_from_source?(formula)
       return false if formula.disabled? || formula.incompatible? || !formula.valid_platform?
 
+      return true if Homebrew::EnvConfig.build_from_sources_you_philistine?
+
       stable = formula.stable
       return true if stable.blank? && formula.head.present?
       return false if stable.blank?
