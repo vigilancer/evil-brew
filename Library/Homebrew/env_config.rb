@@ -825,6 +825,13 @@ module Homebrew
                      "Set by default. Set `EVILBREW_FETCH_PRINT_COMMAND=` in `brew.env` to stop printing the command.",
         boolean:     true,
       },
+      EVILBREW_SHUT_UP_ABOUT_TIER_3:             {
+        description: "If set, do not print that a non-default source build is expected Tier 3 behaviour, " \
+                     "or the closing Tier 3 configuration notice. " \
+                     "Set by default. Set `EVILBREW_SHUT_UP_ABOUT_TIER_3=` in `brew.env` " \
+                     "to show those messages again.",
+        boolean:     true,
+      },
       HOMEBREW_VERBOSE_USING_DOTS:               {
         description: "If set, verbose output will print a `.` no more than once a minute. This can be " \
                      "useful to avoid long-running Homebrew commands being killed due to no output.",

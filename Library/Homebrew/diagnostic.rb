@@ -67,8 +67,12 @@ module Homebrew
 
     sig { void }
     def self.report_support_tier
-      message = Finding.support_tier_message(tier: Finding.support_tier(support_tiers))
+      tier = Finding.support_tier(support_tiers)
       support_tiers.clear
+      # This file is required without env_config.rb in one brew test.
+      return if tier == 3 && defined?(Homebrew::EnvConfig) && Homebrew::EnvConfig.shut_up_about_tier_3?
+
+      message = Finding.support_tier_message(tier:)
       $stderr.puts "\n", message if message
     end
 
