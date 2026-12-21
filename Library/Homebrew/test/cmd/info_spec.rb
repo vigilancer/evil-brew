@@ -2651,4 +2651,11 @@ RSpec.describe Homebrew::Cmd::Info do
       end
     end
   end
+
+  it "sets verbose when EVILBREW_INFO_VERBOSE is set" do
+    ENV["EVILBREW_INFO_VERBOSE"] = "1"
+    expect(described_class.new([]).args.verbose?).to be true
+  ensure
+    ENV.delete("EVILBREW_INFO_VERBOSE")
+  end
 end
