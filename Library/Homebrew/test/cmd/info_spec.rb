@@ -1109,12 +1109,20 @@ RSpec.describe Homebrew::Cmd::Info do
       allow(test_formula.deps.required.first).to receive(:satisfied?).and_return(true)
     end
 
-    it "prints required, recursive runtime and dependent counts" do
+    it "prints required, recursive runtime and grouped dependents" do
+      some_dependent = formula("some-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/some-dependent-1.0.tar.gz"
+        depends_on "testball"
+      end
+      allow(Formula).to receive(:installed).and_return([some_dependent])
+
       expected_output = Regexp.new(<<~EOS.chomp)
         ==> Dependencies
         Required \\(1\\): .*bar.*
         Recursive Runtime \\(2\\): 1 installed .*✔, 1 missing .*✘
-        Dependents: 1
+        ==> Dependents
+        Required \\(1\\): some-dependent
       EOS
       expect { info.info_formula(test_formula) }
         .to output(expected_output).to_stdout.and not_to_output(/^Dependencies: /).to_stdout
@@ -1130,20 +1138,24 @@ RSpec.describe Homebrew::Cmd::Info do
     before do
       keg_tab(HOMEBREW_CELLAR/"testball/0.1").write
 
-      %w[some-dependent another-dependent].each do |dependent_name|
-        dependent_tab = keg_tab(HOMEBREW_CELLAR/"#{dependent_name}/1.0")
-        dependent_tab.runtime_dependencies = [
-          { "full_name" => "testball", "version" => "0.1" },
-        ]
-        dependent_tab.write
+      some_dependent = formula("some-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/some-dependent-1.0.tar.gz"
+        depends_on "testball"
       end
+      another_dependent = formula("another-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/another-dependent-1.0.tar.gz"
+        depends_on "testball"
+      end
+      allow(Formula).to receive(:installed).and_return([some_dependent, another_dependent])
 
       stub_formula_info(info, test_formula)
     end
 
-    it "lists them inline under Dependencies" do
+    it "lists them grouped in the Dependents section" do
       expect { info.info_formula(test_formula) }
-        .to output(/^Dependents \(2\): another-dependent, some-dependent$/).to_stdout
+        .to output(/==> Dependents\nRequired \(2\): another-dependent, some-dependent/).to_stdout
         .and not_to_output(/^Dependents: /).to_stdout.and not_to_output.to_stderr
     end
   end
@@ -1158,19 +1170,24 @@ RSpec.describe Homebrew::Cmd::Info do
 
       keg_tab(HOMEBREW_CELLAR/"testball/0.1").write
 
-      { "source-dependent" => false, "bottle-dependent" => true }.each do |dependent_name, poured_from_bottle|
-        stub_dependent(dependent_name, { "testball" => :build })
-        dependent_tab = keg_tab(HOMEBREW_CELLAR/"#{dependent_name}/1.0")
-        dependent_tab.poured_from_bottle = poured_from_bottle
-        dependent_tab.write
+      source_dependent = formula("source-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/source-dependent-1.0.tar.gz"
+        depends_on "testball" => :build
       end
+      bottle_dependent = formula("bottle-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/bottle-dependent-1.0.tar.gz"
+        depends_on "testball" => :build
+      end
+      allow(Formula).to receive(:installed).and_return([source_dependent, bottle_dependent])
 
       stub_formula_info(info, test_formula)
     end
 
-    it "lists installed dependents that need the formula to build" do
+    it "groups installed dependents that declare a build dependency" do
       expect { info.info_formula(test_formula) }
-        .to output(/^Build dependents \(1\): source-dependent$/).to_stdout
+        .to output(/==> Dependents\nBuild \(2\): bottle-dependent, source-dependent/).to_stdout
         .and not_to_output(/^Dependents/).to_stdout.and not_to_output.to_stderr
     end
   end
@@ -1189,25 +1206,38 @@ RSpec.describe Homebrew::Cmd::Info do
     before do
       keg_tab(HOMEBREW_CELLAR/"testball/1.0").write
 
-      {
-        "alias-dependent"     => "testball",
-        "oldname-dependent"   => "old-testball",
-        "qualified-dependent" => "homebrew/core/testball",
-        "other-dependent"     => "other-formula",
-      }.each do |dependent_name, dependency_name|
-        write_runtime_tab(HOMEBREW_CELLAR/"#{dependent_name}/1.0", [
-          { "full_name" => dependency_name, "version" => "1.0" },
-        ])
+      alias_dependent = formula("alias-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/alias-dependent-1.0.tar.gz"
+        depends_on "testball"
       end
+      oldname_dependent = formula("oldname-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/oldname-dependent-1.0.tar.gz"
+        depends_on "old-testball"
+      end
+      qualified_dependent = formula("qualified-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/qualified-dependent-1.0.tar.gz"
+        depends_on "homebrew/core/testball"
+      end
+      other_dependent = formula("other-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/other-dependent-1.0.tar.gz"
+        depends_on "other-formula"
+      end
+      allow(Formula).to receive(:installed).and_return(
+        [alias_dependent, oldname_dependent, qualified_dependent, other_dependent],
+      )
 
       allow(info).to receive(:github_info).with(test_formula).and_return("https://example.com/testball.rb")
       allow(test_formula).to receive_messages(aliases: ["testball"], core_formula?: false,
                                               missing_library_linkage: [[], Set.new], oldnames: ["old-testball"])
     end
 
-    it "lists installed dependents" do
+    it "lists installed dependents whose names match the formula" do
       expect { info.info_formula(test_formula) }
-        .to output(/^Dependents \(3\): alias-dependent, oldname-dependent, qualified-dependent$/).to_stdout
+        .to output(/==> Dependents\nRequired \(3\): alias-dependent, oldname-dependent, qualified-dependent/).to_stdout
         .and not_to_output.to_stderr
     end
   end
@@ -1222,19 +1252,24 @@ RSpec.describe Homebrew::Cmd::Info do
 
       keg_tab(HOMEBREW_CELLAR/"testball/0.1").write
 
-      { "no-list-dependent" => nil, "stale-list-dependent" => [] }.each do |dependent_name, runtime_dependencies|
-        stub_dependent(dependent_name, "testball")
-        dependent_tab = keg_tab(HOMEBREW_CELLAR/"#{dependent_name}/1.0")
-        dependent_tab.runtime_dependencies = runtime_dependencies
-        dependent_tab.write
+      no_list_dependent = formula("no-list-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/no-list-dependent-1.0.tar.gz"
+        depends_on "testball"
       end
+      stale_list_dependent = formula("stale-list-dependent") do
+        T.bind(self, T.class_of(Formula))
+        url "https://brew.sh/stale-list-dependent-1.0.tar.gz"
+        depends_on "testball"
+      end
+      allow(Formula).to receive(:installed).and_return([no_list_dependent, stale_list_dependent])
 
       stub_formula_info(info, test_formula)
     end
 
-    it "falls back to formula definitions only" do
+    it "groups installed dependents declared via formula definitions" do
       expect { info.info_formula(test_formula) }
-        .to output(/^Dependents \(1\): no-list-dependent$/).to_stdout
+        .to output(/==> Dependents\nRequired \(2\): no-list-dependent, stale-list-dependent/).to_stdout
         .and not_to_output.to_stderr
     end
   end
