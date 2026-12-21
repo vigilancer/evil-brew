@@ -53,6 +53,14 @@ module Utils
       "Recursive Runtime (#{total_count}): #{status_counts}"
     end
 
+    sig { params(runtime_names: T::Array[String], mark_uninstalled: T::Boolean).returns(String) }
+    def self.recursive_runtime_lines(runtime_names, mark_uninstalled: true)
+      formatted = runtime_names.map do |name|
+        pretty_install_status(name, installed: Formula.rack_installed?(name), mark_uninstalled:)
+      end
+      "Recursive Runtime (#{runtime_names.size}): #{formatted.join(', ')}"
+    end
+
     sig {
       params(cask: Cask::Cask, formula_dependencies: T::Set[String], cask_dependencies: T::Set[String],
              visited_casks: T::Set[String]).void

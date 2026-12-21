@@ -1120,7 +1120,7 @@ RSpec.describe Homebrew::Cmd::Info do
       expected_output = Regexp.new(<<~EOS.chomp)
         ==> Dependencies
         Required \\(1\\): .*bar.*
-        Recursive Runtime \\(2\\): 1 installed .*✔, 1 missing .*✘
+        Recursive Runtime \\(2\\): installed-dep .*✔, missing-dep .*✘
         ==> Dependents
         Required \\(1\\): some-dependent
       EOS
@@ -1419,9 +1419,9 @@ RSpec.describe Homebrew::Cmd::Info do
       allow(direct_dependency).to receive(:satisfied?).and_return(true)
     end
 
-    it "summarises recursive runtime dependencies as all installed" do
+    it "prints recursive runtime dependency names as installed when none are missing" do
       expect { info.info_formula(test_formula) }
-        .to output(/Recursive Runtime \(1\): all installed .*✔/).to_stdout
+        .to output(/Recursive Runtime \(1\): .*installed-dep .*✔/).to_stdout
         .and not_to_output(/missing/).to_stdout.and not_to_output.to_stderr
     end
   end
@@ -1446,9 +1446,9 @@ RSpec.describe Homebrew::Cmd::Info do
                                                            .and_return(latest_runtime_deps)
     end
 
-    it "counts recursive runtime dependencies of the latest version" do
+    it "prints recursive runtime dependency names of the latest version" do
       expect { info.info_formula(test_formula) }
-        .to output(/Recursive Runtime \(3\): 1 installed .*✔.*, 2 not installed\n/).to_stdout
+        .to output(/Recursive Runtime \(3\): .*installed-dep .*✔.*missing-dep.*new-dep/).to_stdout
         .and not_to_output(/✘/).to_stdout.and not_to_output.to_stderr
     end
   end
@@ -1470,9 +1470,9 @@ RSpec.describe Homebrew::Cmd::Info do
                                                            .and_return([Dependency.new("new-dep")])
     end
 
-    it "counts recursive runtime dependencies of the latest version" do
+    it "prints recursive runtime dependency names when the outdated keg tab has none" do
       expect { info.info_formula(test_formula) }
-        .to output(/==> Dependencies\nRecursive Runtime \(1\): 0 installed .*✔.*, 1 not installed\n/).to_stdout
+        .to output(/==> Dependencies\nRecursive Runtime \(1\): .*new-dep/).to_stdout
         .and not_to_output.to_stderr
     end
   end
