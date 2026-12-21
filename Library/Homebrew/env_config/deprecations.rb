@@ -35,6 +35,7 @@ module Homebrew
     sig { params(env: String, hash: T::Hash[Symbol, T.untyped]).void }
     def odeprecated_env(env, hash)
       return if !hash[:odeprecated] && !hash[:odisabled]
+      return if hash[:odeprecated] && odeprecated_and_i_dont_care?
       return unless env_deprecation_applies?(hash)
 
       replacement = hash[:replacement] if hash.key?(:replacement)
