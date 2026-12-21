@@ -689,15 +689,20 @@ class BuildError < RuntimeError
 
     require "diagnostic"
     tiers = Homebrew::Diagnostic.checks(:build_error_checks, fatal: false)
+    hide_tier3_nag = false
     if (finding = Homebrew::Diagnostic.formula_build_finding(formula, build_options: build_flags))
-      $stderr.puts finding.text, "This build failure is expected behaviour."
+      hide_tier3_nag = Homebrew::EnvConfig.shut_up_about_tier_3? &&
+                       finding.text.include?("non-default build options")
+      unless hide_tier3_nag
+        $stderr.puts finding.text, "This build failure is expected behaviour."
+      end
       tiers << finding.tier
       Homebrew::Diagnostic.support_tiers << finding.tier
     end
 
     tier = Homebrew::Diagnostic::Finding.support_tier(tiers)
     if (guidance = issue_reporting_message(tier:))
-      puts guidance
+      puts guidance unless hide_tier3_nag
       return
     end
 
