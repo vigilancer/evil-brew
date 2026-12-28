@@ -130,8 +130,8 @@ module Homebrew
           )
         end
         if $stdout.tty? && installed
-          dependency_lines.concat([dependent_summary(formula, build: false),
-                                   dependent_summary(formula, build: true)].compact)
+          dependent_lines = self.class.installed_dependent_lines(formula)
+          dependency_lines << Utils::InfoDisplay.section("Dependents", dependent_lines) if dependent_lines.present?
         end
         puts Utils::InfoDisplay.section("Dependencies", dependency_lines) if dependency_lines.present?
       end
