@@ -106,6 +106,26 @@ class CurlDownloadStrategy < AbstractFileDownloadStrategy
   def allow_deferred_environment_expansion!
     @expand_deferred_environment = true
   end
+
+  sig { override.returns(String) }
+  def manual_fetch_command
+    require "shellwords"
+    incomplete = temporary_path.to_s.shellescape
+    destination = cached_location.to_s.shellescape
+    agent = case (raw_agent = _curl_user_agent)
+    when :browser, :fake then HOMEBREW_USER_AGENT_FAKE_SAFARI
+    when :default, nil then HOMEBREW_USER_AGENT_CURL
+    when String then raw_agent
+    end
+    retries = Homebrew::EnvConfig.curl_retries.to_i
+    args = ["curl", "--disable", "-fL"]
+    args += ["--retry", retries.to_s] if retries.positive?
+    args += ["--continue-at", "-", "--output", temporary_path.to_s]
+    args += ["--user-agent", agent] if agent
+    args.concat(_curl_args)
+    args << url
+    "#{args.shelljoin} && mv #{incomplete} #{destination}"
+  end
 end
 
 require_relative "curl_download_strategy/fetch"
