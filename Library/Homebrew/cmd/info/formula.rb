@@ -131,12 +131,11 @@ module Homebrew
           dependency_lines << "Missing libraries (#{missing_library_names.count}): #{decorated}"
         end
         if runtime_deps.present?
-          installed_count = runtime_deps.count do |dep|
-            name = dep["full_name"]
-            name && Formula.rack_installed?(Utils.name_from_full_name(name))
-          end
-          dependency_lines << Utils::InfoDisplay.recursive_runtime_line(
-            installed_count, runtime_deps.count, mark_uninstalled: !outdated
+          runtime_names = runtime_deps.map do |dep|
+            dep["full_name"]&.then { Utils.name_from_full_name(it) }
+          end.compact
+          dependency_lines << Utils::InfoDisplay.recursive_runtime_lines(
+            runtime_names, mark_uninstalled: !outdated
           )
         end
         if $stdout.tty? && installed

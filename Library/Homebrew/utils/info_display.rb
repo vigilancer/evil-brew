@@ -259,6 +259,14 @@ module Utils
       "Recursive Runtime (#{total_count}): #{status_counts}"
     end
 
+    sig { params(runtime_names: T::Array[String], mark_uninstalled: T::Boolean).returns(String) }
+    def self.recursive_runtime_lines(runtime_names, mark_uninstalled: true)
+      formatted = runtime_names.map do |name|
+        pretty_install_status(name, installed: Formula.rack_installed?(name), mark_uninstalled:)
+      end
+      "Recursive Runtime (#{runtime_names.size}): #{formatted.join(', ')}"
+    end
+
     sig { params(time: T.any(Integer, Time)).returns(String) }
     def self.formatted_time(time)
       time = Time.at(time) if time.is_a?(Integer)
